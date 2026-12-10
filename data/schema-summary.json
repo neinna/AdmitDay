@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T12:19:45.588615+00:00",
+  "generated_at": "2026-12-10T12:19:20.124424+00:00",
   "school_count": 426,
   "school_fields": [
     {
@@ -164,7 +164,7 @@
           "provenance": {
             "source": "MySchools",
             "url": "https://www.myschools.nyc/en/api/v2/schools/process/1/01M292/",
-            "fetched_at": "2026-12-07T12:02:45.643237+00:00",
+            "fetched_at": "2026-12-10T12:02:23.356738+00:00",
             "admissions_cycle": "2026-27 School Year"
           },
           "program": "Orchard Collegiate Academy",
@@ -469,7 +469,7 @@
       "example": {
         "source": "MySchools",
         "url": "https://www.myschools.nyc/en/api/v2/schools/process/1/01M292/",
-        "fetched_at": "2026-12-07T12:02:45.643237+00:00",
+        "fetched_at": "2026-12-10T12:02:23.356738+00:00",
         "admissions_cycle": "2026-27 School Year"
       }
     },
@@ -649,7 +649,7 @@
         "provenance": {
           "source": "MySchools",
           "url": "https://www.myschools.nyc/en/api/v2/schools/process/1/01M292/",
-          "fetched_at": "2026-12-07T12:02:45.643237+00:00",
+          "fetched_at": "2026-12-10T12:02:23.356738+00:00",
           "admissions_cycle": "2026-27 School Year"
         },
         "program": "Orchard Collegiate Academy",
