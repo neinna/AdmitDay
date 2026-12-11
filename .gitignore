@@ -18,7 +18,7 @@
 # env files — never commit
 .env
 .env.local
-# agent coordinator credentials (GitHub, Telegram, Langfuse) — .example only
+# coding agent credentials (lives in github.com/neinna/coding-harness)
 .env.agents
 .env.development.local
 .env.test.local
