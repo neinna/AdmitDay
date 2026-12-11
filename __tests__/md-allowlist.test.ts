@@ -8,7 +8,7 @@ import { execSync } from 'child_process'
 // To intentionally add another markdown file, add its exact repo-relative path
 // to ALLOWED in the SAME pull request — that makes the decision explicit and
 // reviewable rather than accidental.
-const ALLOWED = ['AGENTS.md', 'CLAUDE.md', 'README.md', 'docs/agent-pipeline.md']
+const ALLOWED = ['AGENTS.md', 'CLAUDE.md', 'README.md']
 
 describe('markdown allowlist (public-repo privacy guard)', () => {
   it('only the allowlisted markdown files are tracked in the repo', () => {

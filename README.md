@@ -91,9 +91,7 @@ Key lessons from building the retrieval layer:
 
 ## Agentic Build System
 
-AdmitDay is also a testbed for a guarded autonomous coding workflow. A coordinator on a DigitalOcean VPS picks up GitHub issues labeled `agent-ok`, loads shared rules from `AGENTS.md`, runs Claude Code on task branches, verifies with tests and build checks, asks a second model (`claude-opus-5-5` by default, different from the implementer) to review the diff (strict verdict), posts the review as a PR comment, and opens PRs back on GitHub. It labels a PR `ai-approved` when the reviewer approved and nothing escalated; a diff touching a pipeline control file or `.github/workflows/` is escalated for a human and the workflow change is not pushed.
-
-The full operator workflow, including who uses it, where it runs, session discipline, compact task briefs, cost gates, Langfuse observability, and future model routing, lives in [docs/agent-pipeline.md](docs/agent-pipeline.md).
+Most of AdmitDay is built by a guarded autonomous coding agent, [coding-harness](https://github.com/neinna/coding-harness). It picks up GitHub issues labeled `agent-ok` and builds each one on a branch with Claude Code, following the rules in `AGENTS.md`. A second model reviews every diff before the PR opens. A PR is labeled `ai-approved` only when that reviewer approves and nothing was escalated; risky paths go to a human as `needs-you`. The `merge-gate` check in this repo enforces that split.
 
 ## Running Locally
 

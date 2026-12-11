@@ -2,7 +2,8 @@
  * __tests__/trace.test.ts
  *
  * Issue #194: lib/trace.ts is the only file in the product that talks to
- * Langfuse, on the same logging-only terms as scripts/langfuse_trace.py.
+ * Langfuse, on the same logging-only terms as the coding agent's tracing
+ * (scripts/langfuse_trace.py in github.com/neinna/coding-harness).
  * These tests pin its two load-bearing guarantees:
  *
  *  1. The payload allowlist drops anything not explicitly listed, so a

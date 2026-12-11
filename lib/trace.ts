@@ -2,7 +2,7 @@
  * lib/trace.ts
  *
  * The only file in the product that talks to Langfuse — same discipline as
- * scripts/langfuse_trace.py for the agent coordinator. Pure observability:
+ * the coding agent's own tracing (github.com/neinna/coding-harness). Pure observability:
  * a Langfuse outage, a missing key, a slow host, or a malformed event must
  * never fail, slow, or change an LLM request. Callers never `await` this.
  *
@@ -15,7 +15,7 @@
  *
  * Config (read from the environment):
  *   LANGFUSE_APP_PUBLIC_KEY, LANGFUSE_APP_SECRET_KEY, LANGFUSE_APP_HOST
- * Deliberately distinct names from scripts/langfuse_trace.py's
+ * Deliberately distinct names from the coding agent's
  * LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY / LANGFUSE_HOST — this is a
  * second Langfuse project (admitday-app), not the agent coordinator's, and
  * a shared name would risk one process's keys silently applying to the
