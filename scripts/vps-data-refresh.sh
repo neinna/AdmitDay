@@ -89,6 +89,21 @@ BODY
   fi
 }
 
+# A run that got through scrape and validation closes the failure issue, so it
+# does not stay open after the source recovers (#764 sat open through three
+# good runs). Exact title only: the search also matches longer titles.
+# Called with `||`, so `set -e` is off in here: every step returns on failure.
+close_refresh_failure_issue() {
+  local title="Data refresh failed"
+  local numbers
+  numbers="$(gh issue list --repo "$REPO" --search "$title in:title" --state open --json number,title --jq ".[] | select(.title == \"$title\") | .number")" || return 1
+
+  local number
+  for number in $numbers; do
+    gh issue close "$number" --repo "$REPO" --comment "Refresh succeeded at $(date -u +%Y-%m-%dT%H:%M:%SZ); closing." || return 1
+  done
+}
+
 build_refresh_pr_body() {
   local previous_file="$1"
   local fetched_at
@@ -171,6 +186,8 @@ open_refresh_pr() {
   fi
   cat "$refresh_log"
   rm -f "$refresh_log"
+
+  close_refresh_failure_issue || echo "Could not close the open \"Data refresh failed\" issue; continuing." >&2
 
   git add schools.json data/schema-summary.json data/school-embeddings.json
   if git diff --cached --quiet; then
