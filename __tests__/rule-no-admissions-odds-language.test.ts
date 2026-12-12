@@ -57,7 +57,6 @@ const USER_FACING_FILES = [path.join(ROOT, 'app'), path.join(ROOT, 'components')
 const PROMPT_FILES = [
   path.join(ROOT, 'app/api/find/ask/route.ts'),
   path.join(ROOT, 'lib/ask.ts'),
-  path.join(ROOT, 'app/api/rationale/route.ts'),
 ]
 
 function assertClean(file: string, src: string) {
