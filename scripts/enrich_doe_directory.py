@@ -23,6 +23,7 @@ reuses the download/parse helpers below for the full data refresh.
 import io
 import json
 import os
+import time
 from pathlib import Path
 
 import openpyxl
@@ -60,6 +61,35 @@ SQR_RESULTS_YEAR = "2024-25"
 # '.' or '' to mean "unknown" -- never treat either as a real value.
 ABSENT_MARKERS = {"", "."}
 
+# Waits between attempts when NYC Open Data or InfoHub returns a 5xx or the
+# connection fails. Nov 9, 12 and 30 refreshes each died on one 503 from
+# data.cityofnewyork.us. Four attempts, 85 s of waiting at most.
+RETRY_DELAYS_SECONDS = (5, 20, 60)
+
+
+def get_with_retry(url, delays=RETRY_DELAYS_SECONDS, **kwargs):
+    """requests.get that retries a 5xx response or a connection error/timeout.
+    A 4xx fails at once. After the last attempt the error is raised."""
+    for attempt in range(len(delays) + 1):
+        last = attempt == len(delays)
+        try:
+            r = requests.get(url, **kwargs)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            if last:
+                raise
+            reason = type(exc).__name__
+        else:
+            if r.status_code < 500 or last:
+                r.raise_for_status()
+                return r
+            reason = f"HTTP {r.status_code}"
+        print(
+            f"  {url}: {reason}; retrying in {delays[attempt]}s "
+            f"(attempt {attempt + 2} of {len(delays) + 1})",
+            flush=True,
+        )
+        time.sleep(delays[attempt])
+
 
 def clean_text(value):
     if value is None:
@@ -94,9 +124,7 @@ def parsed_fraction(value):
 
 
 def download_directory_workbook(url=DIRECTORY_XLSX_URL):
-    r = requests.get(url, headers=HEADERS, timeout=60)
-    r.raise_for_status()
-    return r.content
+    return get_with_retry(url, headers=HEADERS, timeout=60).content
 
 
 def parse_directory_rows(xlsx_bytes, sheet_name=DIRECTORY_SHEET_NAME):
@@ -127,8 +155,7 @@ def fetch_sqr_rows(school_year=SQR_SCHOOL_YEAR, dataset_url=SQR_URL):
         "$select": "dbn,metric_variable_name,metric_value",
         "$limit": 50000,
     }
-    r = requests.get(dataset_url, params=params, headers=HEADERS, timeout=30)
-    r.raise_for_status()
+    r = get_with_retry(dataset_url, params=params, headers=HEADERS, timeout=30)
     by_dbn = {}
     for record in r.json():
         dbn = clean_text(record.get("dbn"))
@@ -243,9 +270,7 @@ def enrich_schools_json(schools_path="schools.json", directory_by_dbn=None, sqr_
 
 
 def download_sqr_results_workbook(url=SQR_RESULTS_XLSX_URL):
-    r = requests.get(url, headers=HEADERS, timeout=60)
-    r.raise_for_status()
-    return r.content
+    return get_with_retry(url, headers=HEADERS, timeout=60).content
 
 
 def parse_sqr_results_rows(xlsx_bytes, sheet_name=SQR_RESULTS_SHEET_NAME):
