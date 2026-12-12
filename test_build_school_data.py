@@ -172,11 +172,11 @@ def test_build_school_json_programs_come_from_myschools(monkeypatch):
     assert all(p["provenance"]["source"] == "MySchools" for p in schools[0]["programs"])
 
 
-def test_build_school_json_has_no_applicants_per_seat_or_academic_score_source(monkeypatch):
-    # These two fields have had no source since issue #336. Neither
-    # the DOE directory nor MySchools replaces them, so a school built from
-    # the directory must come out with both None -- and degrade gracefully
-    # (no crash, hidden-gem flag simply off) rather than a fabricated value.
+def test_build_school_json_has_no_applicants_per_seat_source(monkeypatch):
+    # applicants_per_seat has had no source since issue #336, so a school
+    # built from the directory must come out with None, not a fabricated
+    # value. academic_score_pct is no longer written at all (#514), and with
+    # no SQR data the high_impact flag is simply off (#516).
     monkeypatch.setattr(
         build_school_data,
         "fetch_myschools_program_detail",
@@ -189,11 +189,11 @@ def test_build_school_json_has_no_applicants_per_seat_or_academic_score_source(m
     schools, _ = build_school_data.build_school_json(school_list, {})
 
     assert schools[0]["applicants_per_seat"] is None
-    assert schools[0]["academic_score_pct"] is None
-    assert schools[0]["flags"]["is_hidden_gem"] is False
+    assert "academic_score_pct" not in schools[0]
+    assert schools[0]["flags"]["high_impact"] is False
 
 
-def test_validate_reports_missing_applicants_per_seat_and_academic_score(capsys):
+def test_validate_reports_missing_applicants_per_seat(capsys):
     school = {
         "admissions_types": ["Screened"],
         "flags": {
@@ -201,20 +201,19 @@ def test_validate_reports_missing_applicants_per_seat_and_academic_score(capsys)
             "has_audition": False,
             "has_screened": True,
             "has_open": False,
-            "is_hidden_gem": False,
+            "high_impact": False,
             "has_consortium": False,
             "has_ib": False,
         },
         "borough": "Brooklyn",
         "applicants_per_seat": None,
-        "academic_score_pct": None,
     }
 
     build_school_data.validate([school], excluded_dbns=[])
 
     out = capsys.readouterr().out
     assert "Missing applicants/seat data:   1" in out
-    assert "Missing academic score data:    1" in out
+    assert "Missing academic score data" not in out
 
 
 def test_build_school_json_merges_doe_directory_data(monkeypatch):
