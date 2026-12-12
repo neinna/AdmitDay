@@ -1,7 +1,7 @@
 /**
  * __tests__/llm-tracing-routes.test.ts
  *
- * Issue #194: /api/find/ask and /api/rationale must each write one Langfuse
+ * Issue #194: /api/find/ask must write one Langfuse
  * trace per request via lib/trace.ts's recordLlmTrace — including for a
  * rate-limited (429) rejection, which is a product event we want visibility
  * into, not a non-event. lib/trace.ts is mocked here; its own allowlist and
@@ -44,7 +44,6 @@ jest.mock('@/lib/rag', () => ({
 }))
 
 import { POST as askPost } from '@/app/api/find/ask/route'
-import { POST as rationalePost } from '@/app/api/rationale/route'
 import { MAX_REQUESTS } from '@/lib/rate-limit'
 
 function fakeAskRequest(question: string, ip: string): NextRequest {
@@ -53,32 +52,6 @@ function fakeAskRequest(question: string, ip: string): NextRequest {
       get: (name: string) => (name.toLowerCase() === 'x-forwarded-for' ? ip : null),
     },
     json: async () => ({ question }),
-  } as unknown as NextRequest
-}
-
-const school = {
-  name: 'Test High School',
-  borough: 'Manhattan',
-  size: 'small',
-  admissions_types: ['screened'],
-}
-
-const userInputs = {
-  boroughs: ['Manhattan'],
-  interests: ['STEM'],
-  academicRatings: ['strong'],
-  shsat: false,
-  auditions: false,
-  iep: false,
-  size: 'small',
-}
-
-function fakeRationaleRequest(ip: string): NextRequest {
-  return {
-    headers: {
-      get: (name: string) => (name.toLowerCase() === 'x-forwarded-for' ? ip : null),
-    },
-    json: async () => ({ school, userInputs }),
   } as unknown as NextRequest
 }
 
@@ -167,61 +140,3 @@ describe('/api/find/ask tracing', () => {
   })
 })
 
-describe('/api/rationale tracing', () => {
-  it('records an "ok" trace on success with model/token fields, and never school or student text', async () => {
-    mockCreate.mockResolvedValue({
-      model: 'claude-sonnet-5',
-      usage: { input_tokens: 60, output_tokens: 40 },
-      content: [{ type: 'text', text: '{"title":"Great fit","rationale":"Details here."}' }],
-    })
-
-    const res = await rationalePost(fakeRationaleRequest('10.10.1.1'))
-    expect(res.status).toBe(200)
-
-    expect(mockRecordLlmTrace).toHaveBeenCalledTimes(1)
-    const event = mockRecordLlmTrace.mock.calls[0][0]
-    expect(event.outcome).toBe('ok')
-    expect(event.model).toBe('claude-sonnet-5')
-    expect(event.inputTokens).toBe(60)
-    expect(event.outputTokens).toBe(40)
-
-    const serialized = JSON.stringify(event)
-    expect(serialized).not.toContain('Great fit')
-    expect(serialized).not.toContain('Details here')
-    expect(serialized).not.toContain('Test High School')
-  })
-
-  it('records a "rate_limited" trace when the per-IP cap is hit', async () => {
-    mockCreate.mockResolvedValue({
-      model: 'claude-sonnet-5',
-      usage: { input_tokens: 10, output_tokens: 5 },
-      content: [{ type: 'text', text: '{"title":"t","rationale":"r"}' }],
-    })
-
-    const ip = '10.10.1.2'
-    for (let i = 0; i < MAX_REQUESTS; i++) {
-      const res = await rationalePost(fakeRationaleRequest(ip))
-      expect(res.status).toBe(200)
-    }
-    mockRecordLlmTrace.mockClear()
-
-    const res = await rationalePost(fakeRationaleRequest(ip))
-    expect(res.status).toBe(429)
-
-    expect(mockRecordLlmTrace).toHaveBeenCalledTimes(1)
-    expect(mockRecordLlmTrace.mock.calls[0][0].outcome).toBe('rate_limited')
-  })
-
-  it('records a "provider_error" trace on an upstream failure', async () => {
-    const upstreamError = new Error('something exploded')
-    mockCreate.mockRejectedValue(upstreamError)
-
-    const res = await rationalePost(fakeRationaleRequest('10.10.1.3'))
-    expect(res.status).toBe(500)
-
-    expect(mockRecordLlmTrace).toHaveBeenCalledTimes(1)
-    const event = mockRecordLlmTrace.mock.calls[0][0]
-    expect(event.outcome).toBe('provider_error')
-    expect(event.errorClassification).toBe('generic')
-  })
-})

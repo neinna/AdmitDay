@@ -277,6 +277,12 @@ describe('checkRateLimit — global daily LLM ceiling (issue #197)', () => {
     process.env = { ...originalEnv }
   })
 
+  it('defaults the daily ceiling to 50 when DAILY_LLM_CEILING is unset (issue #781)', () => {
+    delete process.env.DAILY_LLM_CEILING
+    const mod = loadFreshModule()
+    expect(mod.DAILY_LLM_CEILING).toBe(50)
+  })
+
   it('trips once the daily ceiling is hit via the durable store, independent of any single IP', async () => {
     jest.setSystemTime(Date.UTC(2026, 8, 18, 12, 0, 0)) // 2026-09-18 noon UTC
     process.env.DAILY_LLM_CEILING = '3'
@@ -450,7 +456,7 @@ describe('checkRateLimit — per-IP daily limit (issue #490)', () => {
 // Found in review of the #197 PR: requests rejected by the per-IP limit were
 // still counted toward the daily ceiling. With a ceiling of 20, one IP firing
 // 40 requests got 15 real LLM calls through and still locked out a different
-// family's very first request. In production (ceiling 2000) a single burst
+// family's very first request. In production (default ceiling 50) a single burst
 // would take the ask box down for everyone until UTC midnight.
 describe('checkRateLimit — rejected requests do not consume the daily ceiling', () => {
   const originalEnv = { ...process.env }

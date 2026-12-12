@@ -2,7 +2,7 @@
  * lib/rate-limit.ts
  *
  * Rate limiting for the unauthenticated LLM-backed API routes
- * (/api/find/ask, /api/rationale): a per-IP fixed-window cap plus a
+ * (/api/find/ask): a per-IP fixed-window cap plus a
  * global daily ceiling on LLM calls.
  *
  * Backed by Vercel Postgres (issue #225), which the app already uses for
@@ -28,7 +28,7 @@ const WINDOW_SEC = WINDOW_MS / 1000
 
 export const DAILY_PER_IP = 20
 
-const DEFAULT_DAILY_LLM_CEILING = 2000
+const DEFAULT_DAILY_LLM_CEILING = 50
 const parsedCeiling = Number(process.env.DAILY_LLM_CEILING)
 export const DAILY_LLM_CEILING =
   Number.isFinite(parsedCeiling) && parsedCeiling > 0
