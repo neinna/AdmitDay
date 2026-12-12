@@ -12,6 +12,6 @@ describe('eslint flat config', () => {
   it('pins eslint 9 and eslint-config-next 16', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     expect(pkg.devDependencies.eslint).toBe('^9')
-    expect(pkg.devDependencies['eslint-config-next']).toBe('16.4.3')
+    expect(pkg.devDependencies['eslint-config-next']).toBe('16.4.6')
   })
 })
